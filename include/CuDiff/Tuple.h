@@ -2,7 +2,7 @@
 
 #include <CuDiff/Platform.h>
 
-#ifdef CUDIFF_CUDA_AVAILABLE
+#if CUDIFF_CUDA_AVAILABLE
     #include <thrust/tuple.h>
 
 namespace CuDiff
