@@ -15,7 +15,18 @@ struct OperatorAdd
         Dual<N, R> r(value_of(a) + value_of(b));
         for(size_t i = 0; i < N; ++i)
         {
-            r.setDerivative(i, derivative_of(a, i) + derivative_of(b, i));
+            if constexpr(!is_dual_v<Btype>)
+            {
+                r.setDerivative(i, R(derivative_of(a, i)));
+            }
+            else if constexpr(!is_dual_v<Atype>)
+            {
+                r.setDerivative(i, R(derivative_of(b, i)));
+            }
+            else
+            {
+                r.setDerivative(i, derivative_of(a, i) + derivative_of(b, i));
+            }
         }
         return r;
     }
@@ -31,7 +42,18 @@ struct OperatorSub
         Dual<N, R> r(value_of(a) - value_of(b));
         for(size_t i = 0; i < N; ++i)
         {
-            r.setDerivative(i, derivative_of(a, i) - derivative_of(b, i));
+            if constexpr(!is_dual_v<Btype>)
+            {
+                r.setDerivative(i, R(derivative_of(a, i)));
+            }
+            else if constexpr(!is_dual_v<Atype>)
+            {
+                r.setDerivative(i, R(-derivative_of(b, i)));
+            }
+            else
+            {
+                r.setDerivative(i, derivative_of(a, i) - derivative_of(b, i));
+            }
         }
         return r;
     }
@@ -47,7 +69,18 @@ struct OperatorMul
         Dual<N, R> r(value_of(a) * value_of(b));
         for(size_t i = 0; i < N; ++i)
         {
-            r.setDerivative(i, derivative_of(a, i) * value_of(b) + value_of(a) * derivative_of(b, i));
+            if constexpr(!is_dual_v<Btype>)
+            {
+                r.setDerivative(i, derivative_of(a, i) * value_of(b));
+            }
+            else if constexpr(!is_dual_v<Atype>)
+            {
+                r.setDerivative(i, value_of(a) * derivative_of(b, i));
+            }
+            else
+            {
+                r.setDerivative(i, derivative_of(a, i) * value_of(b) + value_of(a) * derivative_of(b, i));
+            }
         }
         return r;
     }
@@ -66,7 +99,18 @@ struct OperatorDiv
         //     denom = denom > dual_value_type_t<Btype>(0) ? std::max(1e-5f, denom) : std::min(-1e-5f, denom);
         for(size_t i = 0; i < N; ++i)
         {
-            r.setDerivative(i, (derivative_of(a, i) * value_of(b) - value_of(a) * derivative_of(b, i)) / denom);
+            if constexpr(!is_dual_v<Btype>)
+            {
+                r.setDerivative(i, (derivative_of(a, i) * value_of(b)) / denom);
+            }
+            else if constexpr(!is_dual_v<Atype>)
+            {
+                r.setDerivative(i, -(value_of(a) * derivative_of(b, i)) / denom);
+            }
+            else
+            {
+                r.setDerivative(i, (derivative_of(a, i) * value_of(b) - value_of(a) * derivative_of(b, i)) / denom);
+            }
         }
         return r;
     }
