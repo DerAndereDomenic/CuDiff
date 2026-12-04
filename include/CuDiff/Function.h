@@ -19,10 +19,11 @@ struct OperatorSqrt<Dual<N, T>>
     {
         auto sq  = std::sqrt(x.val());
         auto res = Dual<N, T>(sq);
+        auto inv = T(1) / (T(2) * sq);
 
         for(int i = 0; i < N; ++i)
         {
-            res.setDerivative(i, x.derivative(i) / (T(2) * sq));
+            res.setDerivative(i, x.derivative(i) * inv);
         }
 
         return res;
@@ -94,13 +95,13 @@ struct OperatorAsin<Dual<N, T>>
 {
     CUDIFF_HOSTDEVICE static auto call(const Dual<N, T>& x)
     {
-        auto val   = std::asin(x.val());
-        auto denom = std::sqrt(T(1) - x.val() * x.val());
-        auto res   = Dual<N, T>(val);
+        auto val = std::asin(x.val());
+        auto inv = T(1) / std::sqrt(T(1) - x.val() * x.val());
+        auto res = Dual<N, T>(val);
 
         for(int i = 0; i < N; ++i)
         {
-            res.setDerivative(i, x.derivative(i) / denom);
+            res.setDerivative(i, x.derivative(i) * inv);
         }
 
         return res;
@@ -118,13 +119,13 @@ struct OperatorAcos<Dual<N, T>>
 {
     CUDIFF_HOSTDEVICE static auto call(const Dual<N, T>& x)
     {
-        auto val   = std::acos(x.val());
-        auto denom = std::sqrt(T(1) - x.val() * x.val());
-        auto res   = Dual<N, T>(val);
+        auto val = std::acos(x.val());
+        auto inv = T(-1) / std::sqrt(T(1) - x.val() * x.val());
+        auto res = Dual<N, T>(val);
 
         for(int i = 0; i < N; ++i)
         {
-            res.setDerivative(i, -x.derivative(i) / denom);
+            res.setDerivative(i, x.derivative(i) * inv);
         }
 
         return res;
@@ -142,13 +143,13 @@ struct OperatorAtan<Dual<N, T>>
 {
     CUDIFF_HOSTDEVICE static auto call(const Dual<N, T>& x)
     {
-        auto val   = std::atan(x.val());
-        auto denom = T(1) + x.val() * x.val();
-        auto res   = Dual<N, T>(val);
+        auto val = std::atan(x.val());
+        auto inv = T(1) / (T(1) + x.val() * x.val());
+        auto res = Dual<N, T>(val);
 
         for(int i = 0; i < N; ++i)
         {
-            res.setDerivative(i, x.derivative(i) / denom);
+            res.setDerivative(i, x.derivative(i) * inv);
         }
 
         return res;
@@ -170,14 +171,14 @@ struct OperatorAtan2<T, U, false>
             is_dual_v<T> ? dual_component_count<T>::num_variables : dual_component_count<U>::num_variables;
         using ValueType = dual_value_type_t<T>;
 
-        auto val   = std::atan2(value_of(y), value_of(x));
-        auto denom = value_of(x) * value_of(x) + value_of(y) * value_of(y);
-        auto res   = Dual<N, ValueType>(val);
+        auto val = std::atan2(value_of(y), value_of(x));
+        auto inv = ValueType(1) / (value_of(x) * value_of(x) + value_of(y) * value_of(y));
+        auto res = Dual<N, ValueType>(val);
         for(int i = 0; i < N; ++i)
         {
             ValueType dy = derivative_of(y, i);
             ValueType dx = derivative_of(x, i);
-            res.setDerivative(i, (value_of(x) * dy - value_of(y) * dx) / denom);
+            res.setDerivative(i, (value_of(x) * dy - value_of(y) * dx) * inv);
         }
 
         return res;
@@ -220,10 +221,11 @@ struct OperatorLog<Dual<N, T>>
     {
         auto val = std::log(x.val());
         auto res = Dual<N, T>(val);
+        auto inv = T(1) / x.val();
 
         for(int i = 0; i < N; ++i)
         {
-            res.setDerivative(i, x.derivative(i) / x.val());
+            res.setDerivative(i, x.derivative(i) * inv);
         }
 
         return res;
@@ -272,10 +274,11 @@ struct OperatorPow<T, U, false>
         auto val        = std::pow(value_of(f), value_of(g));
         auto res        = Dual<N, ValueType>(val);
         auto log        = std::log(value_of(f));
+        auto g_over_f   = value_of(g) / value_of(f);
 
         for(int i = 0; i < N; ++i)
         {
-            res.setDerivative(i, val * (derivative_of(f, i) / value_of(f) * value_of(g) + log * derivative_of(g, i)));
+            res.setDerivative(i, val * (derivative_of(f, i) * g_over_f + log * derivative_of(g, i)));
         }
 
         return res;

@@ -92,24 +92,26 @@ struct OperatorDiv
     template<typename Atype, typename Btype>
     CUDIFF_HOSTDEVICE static auto call(const Atype& a, const Btype& b)
     {
-        using R = decltype(value_of(a) / value_of(b));
-        Dual<N, R> r(value_of(a) / value_of(b));
-        auto denom = value_of(b) * value_of(b);
-        // if constexpr(std::is_floating_point_v<dual_value_type_t<Btype>>)
-        //     denom = denom > dual_value_type_t<Btype>(0) ? std::max(1e-5f, denom) : std::min(-1e-5f, denom);
+        using R       = decltype(value_of(a) / value_of(b));
+        const auto bv = value_of(b);
+        Dual<N, R> r(value_of(a) / bv);
+        // d(a/b) = (da - (a/b) * db) / b. Multiplying with one reciprocal instead of dividing per derivative
+        // slot replaces N divisions by N multiplications.
+        const auto inv = std::decay_t<decltype(bv)>(1) / bv;
+        const R& q     = r.val();
         for(size_t i = 0; i < N; ++i)
         {
             if constexpr(!is_dual_v<Btype>)
             {
-                r.setDerivative(i, (derivative_of(a, i) * value_of(b)) / denom);
+                r.setDerivative(i, derivative_of(a, i) * inv);
             }
             else if constexpr(!is_dual_v<Atype>)
             {
-                r.setDerivative(i, -(value_of(a) * derivative_of(b, i)) / denom);
+                r.setDerivative(i, -(q * derivative_of(b, i)) * inv);
             }
             else
             {
-                r.setDerivative(i, (derivative_of(a, i) * value_of(b) - value_of(a) * derivative_of(b, i)) / denom);
+                r.setDerivative(i, (derivative_of(a, i) - q * derivative_of(b, i)) * inv);
             }
         }
         return r;
