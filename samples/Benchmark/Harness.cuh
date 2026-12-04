@@ -26,11 +26,7 @@
         cudaError_t cuda_error_ = (expr);                                                                              \
         if(cuda_error_ != cudaSuccess)                                                                                 \
         {                                                                                                              \
-            std::fprintf(stderr,                                                                                       \
-                         "CUDA error '%s' at %s:%d\n",                                                                 \
-                         cudaGetErrorString(cuda_error_),                                                              \
-                         __FILE__,                                                                                     \
-                         __LINE__);                                                                                    \
+            std::fprintf(stderr, "CUDA error '%s' at %s:%d\n", cudaGetErrorString(cuda_error_), __FILE__, __LINE__);   \
             std::exit(EXIT_FAILURE);                                                                                   \
         }                                                                                                              \
     } while(false)
@@ -146,7 +142,7 @@ inline void print_stats_header()
 inline void print_stats_row(std::string_view name, const Stats& s)
 {
     using std::setw;
-    std::cout << std::left << setw(kNameWidth) << name << std::right << std::fixed << std::setprecision(3)
+    std::cout << std::left << setw(kNameWidth) << name << std::right << std::fixed << std::setprecision(4)
               << setw(kValueWidth) << s.min << setw(kValueWidth) << s.max << setw(kValueWidth) << s.average << "("
               << s.stddev << ")" << setw(kValueWidth) << s.median << "\n";
 }
@@ -239,7 +235,7 @@ void launch_pixels(const Config& cfg, Kernel kernel, Args... args)
 }
 
 #define FOR_EACH_PIXEL(pixel, num_pixels)                                                                              \
-    for(int64_t pixel = static_cast<int64_t>(blockIdx.x) * blockDim.x + threadIdx.x; pixel < (num_pixels);           \
+    for(int64_t pixel = static_cast<int64_t>(blockIdx.x) * blockDim.x + threadIdx.x; pixel < (num_pixels);             \
         pixel += static_cast<int64_t>(gridDim.x) * blockDim.x)
 
 // ---------------------------------------------------------------------------------------------------------------------
