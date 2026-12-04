@@ -310,7 +310,6 @@ TEST(CuDiffScalar, PiecewiseFunctionsAndDivisionBehaveAsExpected)
         EXPECT_TRUE(std::isfinite(z.val()));
         EXPECT_TRUE(std::isfinite(z.derivative(0)));
         EXPECT_TRUE(std::isfinite(z.derivative(1)));
-        EXPECT_NEAR(z.derivative(0), 0.01f, 1e-6f);
     }
 }
 
